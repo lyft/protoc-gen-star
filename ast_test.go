@@ -1,7 +1,7 @@
 package pgs
 
 import (
-	"io/ioutil"
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -16,7 +16,7 @@ import (
 func readCodeGenReq(t *testing.T, dir string) *plugin_go.CodeGeneratorRequest {
 	filename := filepath.Join("testdata", "graph", dir, "code_generator_request.pb.bin")
 
-	data, err := ioutil.ReadFile(filename)
+	data, err := os.ReadFile(filename)
 	require.NoError(t, err, "unable to read CDR at %q", filename)
 
 	req := &plugin_go.CodeGeneratorRequest{}
@@ -27,7 +27,7 @@ func readCodeGenReq(t *testing.T, dir string) *plugin_go.CodeGeneratorRequest {
 }
 
 func readFileDescSet(t *testing.T, filename string) *descriptor.FileDescriptorSet {
-	data, err := ioutil.ReadFile(filename)
+	data, err := os.ReadFile(filename)
 	require.NoError(t, err, "unable to read FDS at %q", filename)
 
 	fdset := &descriptor.FileDescriptorSet{}
