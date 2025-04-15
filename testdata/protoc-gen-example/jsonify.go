@@ -3,9 +3,9 @@ package main
 import (
 	"text/template"
 
-	pgsgo "github.com/vaidehi-figma/protoc-gen-star/lang/go"
+	pgsgo "github.com/lyft/protoc-gen-star/v2/lang/go"
 
-	pgs "github.com/vaidehi-figma/protoc-gen-star"
+	pgs "github.com/lyft/protoc-gen-star/v2"
 )
 
 // JSONifyPlugin adds encoding/json Marshaler and Unmarshaler methods on PB
