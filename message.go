@@ -291,6 +291,10 @@ func (m *msg) accept(v Visitor) (err error) {
 		}
 	}
 
+	if x, ok := v.(MessageExiter); ok {
+		err = x.ExitMessage(m)
+	}
+
 	return
 }
 

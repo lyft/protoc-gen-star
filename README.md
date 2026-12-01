@@ -250,6 +250,24 @@ err := pgs.Walk(v, pkg)
 
 All `Entity` types and `Package` can be passed into `Walk`, allowing for starting a `Visitor` lower than the top-level `Package` if desired.
 
+#### Exiting a Node
+
+A `Visitor` that needs to know when the walk has finished a `Node` and all of its children (e.g., to pop scope state it pushed in the matching `Visit` method) can implement any of the optional `Exiter` interfaces:`PackageExiter`, `FileExiter`, `MessageExiter`, `EnumExiter`, and `ServiceExiter`. These are separate from`Visitor` so that existing implementations are unaffected. Implement only the `Exit` methods needed.
+
+```go
+func (v *scopeVisitor) VisitMessage(m pgs.Message) (pgs.Visitor, error) {
+  v.push(m)
+  return v, nil
+}
+
+func (v *scopeVisitor) ExitMessage(m pgs.Message) error {
+  v.pop()
+  return nil
+}
+```
+
+`ExitX` is called on the `Visitor` returned by `VisitX` (the one used to descend into the children) once the last child has been visited. It is not called if `VisitX` returned a `nil` `Visitor` (the children were skipped) or if `VisitX` or any child returned an error. An error returned by `ExitX` halts the walk. Only `Nodes` with children have `Exit` hooks; `EnumValue`, `Extension`, `Field`, `Method`, and `OneOf` are leaves.
+
 ## Build Context
 
 `Modules` registered with the PG* `Generator` are initialized with an instance of `BuildContext` that encapsulates contextual paths, debugging, and parameter information.
