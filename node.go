@@ -44,9 +44,9 @@ func Walk(v Visitor, n Node) error { return n.accept(v) }
 // the VisitX call is the whole visit.
 type (
 	PackageExiter interface{ ExitPackage(Package) error }
-	FileExiter interface{ ExitFile(File) error }
+	FileExiter    interface{ ExitFile(File) error }
 	MessageExiter interface{ ExitMessage(Message) error }
-	EnumExiter interface{ ExitEnum(Enum) error }
+	EnumExiter    interface{ ExitEnum(Enum) error }
 	ServiceExiter interface{ ExitService(Service) error }
 )
 
