@@ -358,10 +358,7 @@ make testdata/generated
 
 PG* uses [GitHub Actions][actions] to validate all code changes. Please view the [workflow configurations][workflows] for what tests and checks are involved in the validation.
 
-[pgg]: https://github.com/golang/protobuf/tree/master/protoc-gen-go
 [pge]: https://github.com/lyft/protoc-gen-star/tree/master/testdata/protoc-gen-example
-[module]: https://github.com/lyft/protoc-gen-star/blob/master/module.go
-[pb]: https://developers.google.com/protocol-buffers/
 [context]: https://github.com/lyft/protoc-gen-star/tree/master/build_context.go
 [visitor]: https://github.com/lyft/protoc-gen-star/tree/master/node.go
 [params]: https://github.com/lyft/protoc-gen-star/tree/master/parameters.go
