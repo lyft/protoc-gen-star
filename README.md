@@ -1,6 +1,4 @@
-# protoc-gen-star (PG*) [![Build Status](https://travis-ci.org/lyft/protoc-gen-star.svg?branch=master)](https://travis-ci.org/lyft/protoc-gen-star) [![GoDoc](https://godoc.org/github.com/lyft/protoc-gen-star?status.svg)](https://godoc.org/github.com/lyft/protoc-gen-star)
-
-**!!! THIS PROJECT IS A WORK-IN-PROGRESS | THE API SHOULD BE CONSIDERED UNSTABLE !!!**
+# protoc-gen-star (PG*) [![Build Status](https://github.com/lyft/protoc-gen-star/actions/workflows/test.yml/badge.svg?branch=master)](https://github.com/lyft/protoc-gen-star/actions/workflows/test.yml) [![GoDoc](https://godoc.org/github.com/lyft/protoc-gen-star?status.svg)](https://godoc.org/github.com/lyft/protoc-gen-star)
 
 _PG* is a protoc plugin library for efficient proto-based code generation_
 
@@ -358,16 +356,12 @@ make testdata/generated
 
 #### CI
 
-PG* uses [TravisCI][travis] to validate all code changes. Please view the [configuration][travis.yml] for what tests are involved in the validation.
+PG* uses [GitHub Actions][actions] to validate all code changes. Please view the [workflow configurations][workflows] for what tests and checks are involved in the validation.
 
-[pgg]: https://github.com/golang/protobuf/tree/master/protoc-gen-go
 [pge]: https://github.com/lyft/protoc-gen-star/tree/master/testdata/protoc-gen-example
-[travis]: https://travis-ci.com/lyft/protoc-gen-star
-[travis.yml]: https://github.com/lyft/protoc-gen-star/tree/master/.travis.yml
-[module]: https://github.com/lyft/protoc-gen-star/blob/master/module.go
-[pb]: https://developers.google.com/protocol-buffers/
 [context]: https://github.com/lyft/protoc-gen-star/tree/master/build_context.go
 [visitor]: https://github.com/lyft/protoc-gen-star/tree/master/node.go
 [params]: https://github.com/lyft/protoc-gen-star/tree/master/parameters.go
 [make]: https://github.com/lyft/protoc-gen-star/blob/master/Makefile
-[single]: https://github.com/golang/protobuf/pull/40
+[actions]: https://github.com/lyft/protoc-gen-star/actions
+[workflows]: https://github.com/lyft/protoc-gen-star/tree/master/.github/workflows
