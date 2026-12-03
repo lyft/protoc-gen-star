@@ -45,6 +45,10 @@ func (p *pkg) accept(v Visitor) (err error) {
 		}
 	}
 
+	if x, ok := v.(PackageExiter); ok {
+		err = x.ExitPackage(p)
+	}
+
 	return
 }
 

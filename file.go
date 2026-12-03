@@ -231,6 +231,10 @@ func (f *file) accept(v Visitor) (err error) {
 		}
 	}
 
+	if x, ok := v.(FileExiter); ok {
+		err = x.ExitFile(f)
+	}
+
 	return
 }
 

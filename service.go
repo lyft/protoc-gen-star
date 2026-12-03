@@ -83,6 +83,10 @@ func (s *service) accept(v Visitor) (err error) {
 		}
 	}
 
+	if x, ok := v.(ServiceExiter); ok {
+		err = x.ExitService(s)
+	}
+
 	return
 }
 

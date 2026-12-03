@@ -90,6 +90,10 @@ func (e *enum) accept(v Visitor) (err error) {
 		}
 	}
 
+	if x, ok := v.(EnumExiter); ok {
+		err = x.ExitEnum(e)
+	}
+
 	return
 }
 
