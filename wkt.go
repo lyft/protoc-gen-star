@@ -32,6 +32,7 @@ const (
 	BoolValueWKT   WellKnownType = "BoolValue"
 	StringValueWKT WellKnownType = "StringValue"
 	BytesValueWKT  WellKnownType = "BytesValue"
+	FieldMaskWKT   WellKnownType = "FieldMask"
 )
 
 var wktLookup = map[Name]WellKnownType{
@@ -51,6 +52,7 @@ var wktLookup = map[Name]WellKnownType{
 	"BoolValue":   BoolValueWKT,
 	"StringValue": StringValueWKT,
 	"BytesValue":  BytesValueWKT,
+	"FieldMask":   FieldMaskWKT,
 }
 
 // LookupWKT returns the WellKnownType related to the provided Name. If the
