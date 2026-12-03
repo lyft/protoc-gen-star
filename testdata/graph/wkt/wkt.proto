@@ -1,0 +1,20 @@
+syntax="proto3";
+package graph.wkt;
+
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/timestamp.proto";
+
+// FieldMask is a lookalike: it shares its simple name with the well-known type
+// google.protobuf.FieldMask but lives in a different package, so it must not be
+// treated as one.
+message FieldMask {
+    repeated string paths = 1;
+}
+
+message Wkt {
+    google.protobuf.FieldMask mask = 1;
+    repeated google.protobuf.FieldMask masks = 2;
+    map<string, google.protobuf.FieldMask> masks_by_name = 3;
+    google.protobuf.Timestamp updated = 4;
+    FieldMask lookalike = 5;
+}
