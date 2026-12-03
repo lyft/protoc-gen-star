@@ -10,7 +10,9 @@ This file provides instructions and guardrails for AI coding agents working in t
 * **Install dependencies:** `go mod download`
 * **Set up test data (required before the first test run):** `make bootstrap`
 * **Run tests:** `make tests` (`go test -race -cover ./...`), or `make quick` for no race detector or coverage
-* **Lint & format:** `pre-commit run --all-files` (runs `golangci-lint`, as CI does)
+* **Lint & format:** `pre-commit run --all-files` (runs `golangci-lint`, as CI does). The pinned linter (v1.42.1) can
+  fail locally with `could not import unicode ... (typecheck)` errors unrelated to your change. If it does, say so in
+  your report, run `go vet ./...` and `gofmt -l .` instead, and leave the lint verdict to CI.
 * **Build:** `go build ./...`
 
 ## Core Rules for AI Agents
@@ -41,8 +43,10 @@ This file provides instructions and guardrails for AI coding agents working in t
 ## Commit & PR Guidance
 
 * Keep commits atomic and descriptive. Keep each PR to one concern.
-* When generating commit messages or PR descriptions, include a `Generated-by: <Agent/Model Name>` trailer, and
-  summarize what was changed and how it was tested so the human author can review and verify it.
+* When generating commit messages or PR descriptions, include either a `Generated-by: <Agent/Model Name>` or a
+  `Co-Authored-By: <Agent/Model Name> <email>` trailer. If your tool already adds a `Co-Authored-By` trailer by
+  default, don't add a second one. Summarize what was changed and how it was tested so the human author can review and
+  verify it.
 * In the PR description, complete the "AI Usage Disclosure" section of the PR template and note any compatibility impact
   on existing plugins.
 

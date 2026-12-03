@@ -59,6 +59,10 @@ CI runs the linters (`golangci-lint`) through [pre-commit](https://pre-commit.co
 pre-commit run --all-files
 ```
 
+The linter is pinned to an old `golangci-lint` release (v1.42.1) that matches CI's Go 1.17 toolchain. On some local
+setups it fails with `could not import unicode ... (typecheck)` errors that don't reflect your code. If you see them,
+rely on the lint check in CI, and run `go vet ./...` and `gofmt -l .` locally.
+
 See the README for more on [testing](README.md#testing-your-plugin) plugins built with PG*.
 
 ## Pull requests
@@ -80,7 +84,8 @@ our quality standards and follow these rules:
  understand how your changes work, verify that they solve the issue without unintended side effects, and be able to 
  explain them during code review.
 * **Mandatory Disclosure:** You must disclose significant AI assistance in your pull request description (and/or using a
- `Generated-by: <Tool Name>` trailer in your commit messages). Minor autocomplete or spelling fixes do not require 
+ `Generated-by: <Tool Name>` or `Co-Authored-By: <Tool Name> <email>` trailer in your commit messages; tools that add a
+ `Co-Authored-By` trailer by default already satisfy this). Minor autocomplete or spelling fixes do not require 
  disclosure.
 * **Testing & Verification:** Do not submit unverified AI output ("AI dumps"). All AI-assisted code must be locally 
  tested, pass existing CI checks, and follow the repository's style guidelines.
