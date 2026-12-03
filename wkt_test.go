@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protodesc"
 	descriptor "google.golang.org/protobuf/types/descriptorpb"
@@ -235,6 +236,66 @@ func TestMsg_WellKnownType_NotListed(t *testing.T) {
 			assert.Equal(t, WellKnownTypePackage.String(), m.Package().ProtoName().String())
 			assert.False(t, m.IsWellKnown())
 			assert.Equal(t, UnknownWKT, m.WellKnownType())
+		})
+	}
+}
+
+// TestGraph_WellKnownTypes checks WKT detection end to end, through a real
+// graph built from testdata/graph/wkt: the path plugins actually use when they
+// ask a field's embedded message whether it is a well-known type.
+func TestGraph_WellKnownTypes(t *testing.T) {
+	t.Parallel()
+
+	ast := buildGraph(t, "wkt")
+
+	e, ok := ast.Lookup(".graph.wkt.Wkt")
+	require.True(t, ok)
+
+	fields := map[string]Field{}
+	for _, f := range e.(Message).Fields() {
+		fields[f.Name().String()] = f
+	}
+
+	require.Len(t, fields, 5)
+	assert.True(t, fields["masks"].Type().IsRepeated())
+	assert.True(t, fields["masks_by_name"].Type().IsMap())
+
+	// the message to ask about: the element for repeated and map fields
+	embedOf := func(f Field) Message {
+		if typ := f.Type(); typ.IsRepeated() || typ.IsMap() {
+			return typ.Element().Embed()
+		}
+		return f.Type().Embed()
+	}
+
+	tests := []struct {
+		field    string
+		fqn      string
+		expected WellKnownType
+	}{
+		{"mask", ".google.protobuf.FieldMask", FieldMaskWKT},
+		{"masks", ".google.protobuf.FieldMask", FieldMaskWKT},
+		{"masks_by_name", ".google.protobuf.FieldMask", FieldMaskWKT},
+		{"updated", ".google.protobuf.Timestamp", TimestampWKT},
+
+		// shares its simple name with the WKT but is in another package
+		{"lookalike", ".graph.wkt.FieldMask", UnknownWKT},
+	}
+
+	for _, test := range tests {
+		tc := test
+		t.Run(tc.field, func(t *testing.T) {
+			t.Parallel()
+
+			f, ok := fields[tc.field]
+			require.True(t, ok)
+
+			m := embedOf(f)
+			require.NotNil(t, m)
+
+			assert.Equal(t, tc.fqn, m.FullyQualifiedName())
+			assert.Equal(t, tc.expected, m.WellKnownType())
+			assert.Equal(t, tc.expected != UnknownWKT, m.IsWellKnown())
 		})
 	}
 }
