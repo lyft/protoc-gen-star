@@ -1,6 +1,8 @@
 package pgs
 
 import (
+	"sync"
+
 	"google.golang.org/protobuf/runtime/protoimpl"
 	descriptor "google.golang.org/protobuf/types/descriptorpb"
 )
@@ -58,6 +60,7 @@ type file struct {
 	defExts                 []Extension
 	dependents              []File
 	dependentsCache         []File
+	dependentsMu            sync.Mutex // guards dependentsCache
 	fileDependencies        []File
 	msgs                    []Message
 	srvs                    []Service
@@ -164,6 +167,12 @@ func (f *file) UnusedImports() []File {
 }
 
 func (f *file) Dependents() []File {
+	// Unlike messages, a per-file lock is safe here: this recurses into the
+	// Dependents of other files, but a proto import graph is acyclic, so a file
+	// never waits on a lock that it (transitively) holds.
+	f.dependentsMu.Lock()
+	defer f.dependentsMu.Unlock()
+
 	if f.dependentsCache == nil {
 		set := make(map[string]File)
 		for _, fl := range f.dependents {

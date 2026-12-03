@@ -1,6 +1,4 @@
-# protoc-gen-star (PG*) [![Build Status](https://travis-ci.org/lyft/protoc-gen-star.svg?branch=master)](https://travis-ci.org/lyft/protoc-gen-star) [![GoDoc](https://godoc.org/github.com/lyft/protoc-gen-star?status.svg)](https://godoc.org/github.com/lyft/protoc-gen-star)
-
-**!!! THIS PROJECT IS A WORK-IN-PROGRESS | THE API SHOULD BE CONSIDERED UNSTABLE !!!**
+# protoc-gen-star (PG*) [![Build Status](https://github.com/lyft/protoc-gen-star/actions/workflows/test.yml/badge.svg?branch=master)](https://github.com/lyft/protoc-gen-star/actions/workflows/test.yml) [![GoDoc](https://godoc.org/github.com/lyft/protoc-gen-star?status.svg)](https://godoc.org/github.com/lyft/protoc-gen-star)
 
 _PG* is a protoc plugin library for efficient proto-based code generation_
 
@@ -354,6 +352,66 @@ make cover
 
 PG* comes with a specialized protoc-plugin, `protoc-gen-debug`. This plugin captures the CodeGeneratorRequest from a protoc execution and saves the serialized PB to disk. These files can be used as inputs to prevent calling protoc from tests.
 
+### Testing Your Plugin
+
+The sections above are about testing PG* itself. To test a plugin built on PG*, a `Module` only needs a `pgs.AST`; there is no need to call `Render` or run protoc against the plugin. There are two ways to get an AST in a test. A complete, runnable example of both lives in [`testutils/example_test.go`][example-test].
+
+#### From a captured request (protoc-gen-debug)
+
+Capture the `CodeGeneratorRequest` for your test protos once, with `protoc-gen-debug`. The `--debug_out` value must be the output directory, given twice:
+
+```sh
+go install github.com/lyft/protoc-gen-star/v2/protoc-gen-debug@latest
+
+protoc -I ./protos \
+  --plugin=protoc-gen-debug="$(go env GOPATH)/bin/protoc-gen-debug" \
+  --debug_out="./testdata:./testdata" \
+  $(find ./protos -name "*.proto")
+```
+
+This writes `./testdata/code_generator_request.pb.bin`, containing every `.proto` passed to protoc. Check it into your repository (PG* generates its own with `make testdata` instead) and feed it to `pgs.Init`:
+
+```go
+in, err := os.Open("testdata/code_generator_request.pb.bin")
+require.NoError(t, err)
+defer in.Close()
+
+ast := pgs.Init(pgs.ProtocInput(in)).AST()
+```
+
+#### From .proto files (testutils.Loader)
+
+`testutils.Loader` runs protoc for you at test time, so there is no fixture to generate or check in. It requires `protoc` on the `PATH`, so consider skipping the test when it is missing:
+
+```go
+if _, err := exec.LookPath("protoc"); err != nil {
+  t.Skip("no protoc in PATH: ", err)
+}
+
+ast := testutils.Loader{ImportPaths: []string{"protos"}}.LoadProtos(t, "protos/*.proto")
+```
+
+File arguments (and globs, which follow `filepath.Glob` and so are not recursive) are passed to protoc, and the files in the resulting AST are named relative to the import path.
+
+An AST built this way has no `Targets()`, and `BuildTarget()` returns `false` for its entities, because a `FileDescriptorSet` does not record which files protoc was asked to generate. If your module depends on either, use the protoc-gen-debug route.
+
+#### Running the Module
+
+Initialize the module with a `MockDebugger`, which records failures instead of exiting the process, and call `Execute` directly:
+
+```go
+d := pgs.InitMockDebugger()
+m := New()
+m.InitContext(pgs.Context(d, pgs.Parameters{}, "."))
+
+arts := m.Execute(ast.Targets(), ast.Packages())
+```
+
+- **Test one `.proto` at a time.** A single captured request or `FileDescriptorSet` holds many files; pass `Execute` a `map[string]pgs.File` containing just the file under test instead of `ast.Targets()`. Looking the file up by its input path works with either route: `ast.Lookup("path/to/file.proto")` returns it as an `Entity`, to be asserted to a `pgs.File`.
+- **Assert on artifacts.** `Execute` returns plain structs. For example, a `pgs.GeneratorFile` exposes `Name` and `Contents`.
+- **Assert on failures.** `d.Failed()` reports whether the module called `Fail` or `Failf`, and `d.Output()` returns what was logged, so there is no need to match against protoc's output. Errors passed to `CheckErr` are available from `d.Err()`.
+- **Test a `Visitor` on its own** by calling `pgs.Walk(v, node)` with a `File`, `Message`, or any other `Node` from the AST.
+
 ### Documentation
 
 Go is a self-documenting language, and provides a built in utility to view locally: `godoc`. The following command starts a godoc server and opens a browser window to this package's documentation. If you see a 404 or unavailable page initially, just refresh.
@@ -376,16 +434,12 @@ make testdata/generated
 
 #### CI
 
-PG* uses [TravisCI][travis] to validate all code changes. Please view the [configuration][travis.yml] for what tests are involved in the validation.
+PG* uses [GitHub Actions][actions] to validate all code changes. Please view the [workflow configurations][workflows] for what tests and checks are involved in the validation.
 
-[pgg]: https://github.com/golang/protobuf/tree/master/protoc-gen-go
 [pge]: https://github.com/lyft/protoc-gen-star/tree/master/testdata/protoc-gen-example
-[travis]: https://travis-ci.com/lyft/protoc-gen-star
-[travis.yml]: https://github.com/lyft/protoc-gen-star/tree/master/.travis.yml
-[module]: https://github.com/lyft/protoc-gen-star/blob/master/module.go
-[pb]: https://developers.google.com/protocol-buffers/
 [context]: https://github.com/lyft/protoc-gen-star/tree/master/build_context.go
 [visitor]: https://github.com/lyft/protoc-gen-star/tree/master/node.go
 [params]: https://github.com/lyft/protoc-gen-star/tree/master/parameters.go
 [make]: https://github.com/lyft/protoc-gen-star/blob/master/Makefile
-[single]: https://github.com/golang/protobuf/pull/40
+[actions]: https://github.com/lyft/protoc-gen-star/actions
+[workflows]: https://github.com/lyft/protoc-gen-star/tree/master/.github/workflows
