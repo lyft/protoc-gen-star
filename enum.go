@@ -64,6 +64,9 @@ func (e *enum) populateDependentsCache() {
 }
 
 func (e *enum) Dependents() []Message {
+	depsMu.Lock() // see depsMu in message.go
+	defer depsMu.Unlock()
+
 	e.populateDependentsCache()
 	return messageSetToSlice("", e.dependentsCache)
 }

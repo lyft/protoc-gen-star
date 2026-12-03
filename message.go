@@ -1,9 +1,23 @@
 package pgs
 
 import (
+	"sync"
+
 	"google.golang.org/protobuf/runtime/protoimpl"
 	descriptor "google.golang.org/protobuf/types/descriptorpb"
 )
+
+// depsMu guards the lazily populated dependency caches of every message and
+// enum (dependentsCache and dependenciesCache).
+//
+// Populating one node's cache recurses into the caches of the messages it
+// relates to, and those relationships can be cyclic (eg, recursive messages).
+// That rules out a lock per node (or a sync.Once): populating A reaches B,
+// which reaches back to A while A is still locked, and deadlocks. Instead, a
+// single lock is taken only by the exported accessors (Dependents and
+// Dependencies). The unexported populate and get helpers that do the recursion
+// must only be called with it held, and must never take it themselves.
+var depsMu sync.Mutex
 
 // Message describes a proto message. Messages can be contained in either
 // another Message or File, and may house further Messages and/or Enums. While
@@ -211,6 +225,9 @@ func (m *msg) populateDependentsCache() {
 }
 
 func (m *msg) Dependents() []Message {
+	depsMu.Lock()
+	defer depsMu.Unlock()
+
 	m.populateDependentsCache()
 	return messageSetToSlice(m.FullyQualifiedName(), m.dependentsCache)
 }
@@ -236,6 +253,9 @@ func (m *msg) populateDependenciesCache() {
 }
 
 func (m *msg) Dependencies() []Message {
+	depsMu.Lock()
+	defer depsMu.Unlock()
+
 	m.populateDependenciesCache()
 	return messageSetToSlice(m.FullyQualifiedName(), m.dependenciesCache)
 }
