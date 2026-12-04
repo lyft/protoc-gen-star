@@ -36,6 +36,7 @@ While this README seeks to describe many of the nuances of `protoc` plugin devel
 - [x] Load comments (via SourceCodeInfo) from proto files into gathered AST for easy access
 - [x] Language-specific helper subpackages for handling common, nuanced generation tasks
 - [ ] Load plugins/modules at runtime using Go shared libraries
+- [ ] Editions support
 
 ### Examples
 
@@ -80,7 +81,7 @@ Choose PG* if you:
 
 ### Editions
 
-As of v2.3.0, PG* does not resolve [edition](https://protobuf.dev/editions/overview/) features, although work supporting editions is in progress. For an 
+As of v2.3.0, PG* does not resolve [edition](https://protobuf.dev/editions/overview/) features, although work supporting editions is in progress as of December 2026. For an
 edition file, `File.Syntax()` returns `"editions"`, and these parts of the API give wrong results or fail:
 
 - `Field.HasPresence` answers from the proto2 and proto3 rules, so a field with `features.field_presence = IMPLICIT` still reports `true`, and one with `LEGACY_REQUIRED` reports `false`.
