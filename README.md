@@ -324,11 +324,13 @@ go get -u github.com/lyft/protoc-gen-star/v2
 
 ### Linting & Static Analysis
 
-To avoid style nits and also to enforce some best practices for Go packages, PG* requires passing `golint`, `go vet`, and `go fmt -s` for all code changes.
+To avoid style nits and also to enforce some best practices for Go packages, PG* runs `golangci-lint` (see `.golangci.yml`) on all code changes. CI runs it through [pre-commit](https://pre-commit.com), and you can too:
 
 ```sh
-make lint
+pre-commit run --all-files
 ```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to propose and submit changes.
 
 ### Testing
 
