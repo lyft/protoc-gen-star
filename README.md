@@ -36,10 +36,84 @@ While this README seeks to describe many of the nuances of `protoc` plugin devel
 - [x] Load comments (via SourceCodeInfo) from proto files into gathered AST for easy access
 - [x] Language-specific helper subpackages for handling common, nuanced generation tasks
 - [ ] Load plugins/modules at runtime using Go shared libraries
+- [ ] Editions support
 
 ### Examples
 
 [`protoc-gen-example`][pge], can be found in the `testdata` directory. It includes two `Module` implementations using a variety of the features available. It's `protoc` execution is included in the `testdata/generated` [Makefile][make] target. Examples are also accessible via the documentation by running `make docs`.
+
+## PG* and `protogen`
+
+The Go protobuf module ships its own plugin library, [`protogen`](https://pkg.go.dev/google.golang.org/protobuf/compiler/protogen). It is what `protoc-gen-go` itself is built on, and it is a good choice for many plugins. The two libraries make different trade-offs, so this section describes where each one fits. It reflects `protogen` in `google.golang.org/protobuf` v1.36.11.
+
+| | `protogen` | PG* |
+|---|---|---|
+| **Maintained by** | The Go protobuf team, as part of `google.golang.org/protobuf` | Lyft engineers, on a best-effort basis |
+| **Target language** | Go. Go identifiers and import paths are built in, and every file needs a `go_package` option or an `M` parameter | Language-agnostic core, with language helpers in subpackages (`lang/go` today) |
+| **Descriptor model** | Wraps `protoreflect` descriptors (`Desc`) and adds Go names | Wraps `descriptorpb` messages (`Descriptor()`) behind its own entity interfaces |
+| **Editions** | Supported. `protoreflect` resolves features, and plugins declare a range with `SupportedEditionsMinimum` and `SupportedEditionsMaximum` | Not yet. See [Editions](#editions) |
+| **Dependency graph** | Files in topological order. No graph between messages | `Dependents()` and `Dependencies()` on messages, `Dependents()` on enums and files, and `TransitiveImports()` on files |
+| **Walking the AST** | Loop over `Files`, `Messages` and `Fields` yourself | [`Visitor`][visitor] and `Walk`, with `PassThroughVisitor` and optional `Exit*` hooks |
+| **Producing output** | `GeneratedFile` with `P()`. Go imports are tracked through `QualifiedGoIdent`, and `.go` files are parsed and reformatted. Other file types are written as is | Typed artifacts (generator files, templates, appends, injections, custom files) returned by `Module`s, plus configurable post-processors such as `GoFmt` and `GoImports` |
+| **protoc insertion points** | Not exposed | `GeneratorInjection` and `GeneratorTemplateInjection` |
+| **Plugin structure** | One function: `func(*protogen.Plugin) error` | Several [`Module`s](#modules) per plugin, each initialized with a shared [`BuildContext`][context] |
+| **Parameters** | Built-ins (`paths`, `module`, `M…`, `annotate_code`, API level) plus a flag-style `ParamFunc` for the rest | Typed [`Parameters`][params] with accessors, and `MutateParams` |
+| **Options and extensions** | `proto.GetExtension` on `Desc.Options()` | `Extension()` on every entity |
+| **Comments** | `CommentSet` (leading, trailing, detached) on messages, fields and other entities | `SourceCodeInfo` on every entity |
+| **Testing** | No plugin test harness ships with the module | [`testutils`](#testing-your-plugin) (`Loader`, `MockDebugger`) and `protoc-gen-debug` fixtures |
+| **Debugging** | Return errors, or call `Plugin.Error` | A context-aware `Debugger` (`Log`, `Debug`, `Fail`, `CheckErr`, `Push`) |
+| **Go-specific features** | `.meta` annotations, Go API levels (open, hybrid, opaque) and Go feature resolution | `pgsgo` naming and import helpers, a smaller subset |
+
+### Which one should I use?
+
+Choose `protogen` if you:
+
+- generate Go code only
+- need editions features today
+- want the smallest dependency footprint and the library maintained alongside `protoc-gen-go`
+
+Choose PG* if you:
+
+- generate something other than Go, or the same plugin spans several languages
+- walk relationships across files and messages, such as which messages use a given message
+- compose several modules and templates in one plugin, or need injections and post-processors
+- want test and debugging tooling for the plugin itself
+
+### Editions
+
+As of v2.3.0, PG* does not resolve [edition](https://protobuf.dev/editions/overview/) features, although work supporting editions is in progress as of December 2026. For an
+edition file, `File.Syntax()` returns `"editions"`, and these parts of the API give wrong results or fail:
+
+- `Field.HasPresence` answers from the proto2 and proto3 rules, so a field with `features.field_presence = IMPLICIT` still reports `true`, and one with `LEGACY_REQUIRED` reports `false`.
+- `Field.Required` and `FieldType.IsRequired` report `false` for `LEGACY_REQUIRED` fields, and `FieldType.IsOptional` reports `true` for them.
+- A field with `features.message_encoding = DELIMITED` is described by `protoc` as a group, and PG* stops with `group types are deprecated and unsupported`.
+
+Other parts of the API, such as `import option` files and the 2024 `local` and `export` visibility keywords, are accepted and don't affect the AST.
+
+Until PG* resolves features itself, read them from protobuf-go. Build resolved descriptors from the files in the AST, then ask them. Edition 2023 needs `google.golang.org/protobuf` v1.33.0 or newer, and edition 2024 needs v1.36.9 or newer. Older versions reject the file with `use of edition EDITION_2024 not yet supported`.
+
+```go
+var set descriptorpb.FileDescriptorSet
+for _, pkg := range ast.Packages() {
+	for _, f := range pkg.Files() {
+		set.File = append(set.File, f.Descriptor())
+	}
+}
+
+files, err := protodesc.NewFiles(&set)
+if err != nil {
+	// handle the error
+}
+
+d, err := files.FindDescriptorByName("my.pkg.MyMessage")
+if err != nil {
+	// handle the error
+}
+
+md := d.(protoreflect.MessageDescriptor)
+fd := md.Fields().ByName("my_field")
+fd.HasPresence() // resolved with the edition's feature defaults and overrides
+```
 
 ## How It Works
 
