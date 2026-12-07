@@ -1,0 +1,5 @@
+# Code owners are automatically requested for review on pull requests.
+# See https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+#
+# Only list current maintainers who have write access to this repository.
+* @pdecks
